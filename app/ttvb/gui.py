@@ -721,6 +721,16 @@ HELP = [
 
 # ======================= Cua so chinh =======================
 class App(ctk.CTk):
+    def _set_icon(self):
+        base = getattr(sys, "_MEIPASS", os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+        ico = os.path.join(base, "assets", "icon.ico")
+        try:
+            if os.path.exists(ico) and sys.platform.startswith("win"):
+                self.iconbitmap(ico)
+                self.after(250, lambda: self.iconbitmap(ico))
+        except Exception:
+            pass
+
     def __init__(self):
         ctk.set_appearance_mode("light")
         ctk.set_default_color_theme("blue")
@@ -729,6 +739,7 @@ class App(ctk.CTk):
         self.geometry("1320x860")
         self.minsize(1100, 720)
         self.configure(fg_color=BG)
+        self._set_icon()
         try:
             self.s = C.load()
         except Exception as e:
