@@ -1,0 +1,42 @@
+name: Dung phan mem The thuc VB (Windows)
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/build-app.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Cai thu vien
+        run: python -m pip install python-docx==1.2.0 pillow pyinstaller
+      - name: Kiem tra nhanh
+        run: python app/tests/smoke.py
+      - name: Dong goi exe
+        run: >
+          pyinstaller --noconfirm --onefile --windowed --name TheThucVB
+          --paths app --collect-data docx --hidden-import PIL.ImageFont app/main.py
+      - name: Tai len (artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: TheThucVB-exe
+          path: dist/TheThucVB.exe
+      - name: Phat hanh ban moi nhat
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete app-latest --yes --cleanup-tag || true
+          gh release create app-latest dist/TheThucVB.exe \
+            --title "Phần mềm Thể thức văn bản (bản mới nhất)" \
+            --notes "Tự dựng từ commit ${GITHUB_SHA::7}. Tải TheThucVB.exe, bấm đúp để chạy (không cần cài đặt)." \
+            --latest
