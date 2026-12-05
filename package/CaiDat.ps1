@@ -71,7 +71,7 @@ $t0 = Get-Date
 # Hen gio: neu sau 240 giay Word chua xong (thuong do hop thoai an) thi tat Word do bo cai mo
 $watch = Start-Job -ArgumentList $t0 -ScriptBlock {
     param($t0)
-    Start-Sleep -Seconds 120
+    Start-Sleep -Seconds 240
     Get-Process -Name WINWORD -ErrorAction SilentlyContinue | Where-Object { $_.StartTime -ge $t0.AddSeconds(-2) } | Stop-Process -Force
     'HET_GIO'
 }
