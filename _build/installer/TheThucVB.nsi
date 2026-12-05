@@ -90,7 +90,7 @@ Section "Cài đặt" SecMain
   SetOutPath "$INSTDIR"
 
   retry:
-  DetailPrint "Tạo add-in trong Word và gắn thẻ THỂ THỨC VB (thường mất 10 - 60 giây, tối đa 2 phút)..."
+  DetailPrint "Tạo add-in trong Word và gắn thẻ THỂ THỨC VB (10 - 60 giây; Word sẽ hiện lên, không gõ gì vào Word; nếu Word hiện hộp thoại thì xử lý hoặc chụp màn hình)..."
   nsExec::Exec '${PS} -File "$INSTDIR\CaiDat.ps1" -Silent -LogFile "$INSTDIR\CaiDat.log"'
   Pop $0
   DetailPrint "Kết quả: $0"

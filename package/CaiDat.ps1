@@ -68,7 +68,7 @@ $tmp = Join-Path $env:TEMP ('TheThucVB_' + [guid]::NewGuid().ToString('N') + '.d
 $word = $null
 $startup = $null
 $t0 = Get-Date
-# Hen gio: neu sau 120 giay Word chua xong (thuong do hop thoai an) thi tat Word do bo cai mo
+# Hen gio: neu sau 240 giay Word chua xong (thuong do hop thoai an) thi tat Word do bo cai mo
 $watch = Start-Job -ArgumentList $t0 -ScriptBlock {
     param($t0)
     Start-Sleep -Seconds 120
@@ -77,11 +77,13 @@ $watch = Start-Job -ArgumentList $t0 -ScriptBlock {
 }
 $ok = $false
 try {
-    Log '1/4. Mở Word chạy ngầm, tạo file add-in và nạp mã lệnh...' 'White'
+    Log '1/4. Mở Word, tạo file add-in và nạp mã lệnh (Word sẽ hiện lên, KHÔNG gõ gì vào Word)...' 'White'
     $word = New-Object -ComObject Word.Application
     Log ('   Word ' + $word.Version + ' (build ' + $word.Build + ')')
-    $word.Visible = $false
     $word.DisplayAlerts = 0
+    # Hien Word de neu co hop thoai (dang nhap, nhan bao mat, luu...) thi nguoi dung thay va xu ly duoc
+    $word.Visible = $true
+    try { $word.ScreenUpdating = $true } catch {}
     $startup = $word.StartupPath
     Log ('   Thư mục khởi động của Word: ' + $startup)
     $doc = $word.Documents.Add()
@@ -94,17 +96,21 @@ try {
         [void]$proj.VBComponents.Import($f.FullName)
         Log ('   + ' + $f.Name)
     }
+    Log ('   Đang lưu file add-in tạm: ' + $tmp + ' (nếu Word hiện hộp thoại, hãy xử lý hoặc chụp màn hình)')
     $doc.SaveAs2($tmp, 15)
-    Log ('   Đã lưu ' + $tmp)
-    $doc.Close(0)
+    Log '   Đã lưu.'
+    if (-not (Test-Path $tmp)) { throw ('Word báo đã lưu nhưng không thấy file ' + $tmp) }
+    Log '   Đang đóng tài liệu...'
+    try { $doc.Close(0) } catch { Log ('   Không đóng được tài liệu: ' + $_.Exception.Message) }
+    Log '   Đã đóng tài liệu.'
     $ok = $true
 }
 catch {
     $msg = $_.Exception.Message
     $hetGio = ((Get-Job -Id $watch.Id).State -eq 'Completed')
     if ($hetGio) {
-        Log 'LỖI: Word không phản hồi sau 120 giây nên bộ cài đã tắt Word.' 'Red'
-        Log 'Thường do Word đang chờ một hộp thoại (đăng nhập, kích hoạt bản quyền, quyền riêng tư, khôi phục tài liệu).' 'Yellow'
+        Log 'LỖI: Word không phản hồi sau 4 phút nên bộ cài đã tắt Word.' 'Red'
+        Log 'Thường do Word đang chờ một hộp thoại (đăng nhập, kích hoạt bản quyền, quyền riêng tư, nhãn bảo mật, khôi phục tài liệu).' 'Yellow'
         Log 'Cách xử lý: mở Word bình thường một lần, đóng hết các hộp thoại hiện ra, tắt Word, rồi cài lại.' 'Yellow'
     }
     else {
@@ -114,7 +120,8 @@ catch {
 }
 finally {
     if ($word) {
-        try { $word.Quit(0) } catch {}
+        Log '   Đang tắt Word...'
+        try { $word.Quit(0) } catch { Log ('   Quit: ' + $_.Exception.Message) }
         try { [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($word) } catch {}
         $word = $null
     }
