@@ -91,9 +91,22 @@ Section "Cài đặt" SecMain
 
   retry:
   DetailPrint "Tạo add-in trong Word và gắn thẻ THỂ THỨC VB (10 - 60 giây; Word sẽ hiện lên, không gõ gì vào Word; nếu Word hiện hộp thoại thì xử lý hoặc chụp màn hình)..."
-  nsExec::Exec '${PS} -File "$INSTDIR\CaiDat.ps1" -Silent -LogFile "$INSTDIR\CaiDat.log"'
+  nsExec::Exec /TIMEOUT=360000 '${PS} -File "$INSTDIR\CaiDat.ps1" -Silent -LogFile "$INSTDIR\CaiDat.log"'
   Pop $0
   DetailPrint "Kết quả: $0"
+  ; Kiem tra ket qua thuc te: add-in da nam trong thu muc khoi dong cua Word chua
+  ${If} $0 != "0"
+  ${AndIf} $0 != "2"
+    ReadRegStr $2 HKCU "Software\${APPKEY}" "StartupPath"
+    ${If} $2 == ""
+      StrCpy $2 "$APPDATA\Microsoft\Word\STARTUP"
+    ${EndIf}
+    ${If} ${FileExists} "$2\TheThucVB.dotm"
+    ${AndIf} ${FileExists} "$APPDATA\${APPKEY}\HuongDan.docx"
+      DetailPrint "Add-in đã có trong $2 - coi như cài xong."
+      StrCpy $0 "0"
+    ${EndIf}
+  ${EndIf}
   ${If} $0 == "2"
     MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Word đang mở.$\r$\n$\r$\nHãy LƯU và ĐÓNG tất cả cửa sổ Word, rồi bấm Retry (Thử lại)." IDRETRY retry
     Abort "Đã hủy vì Word đang mở."

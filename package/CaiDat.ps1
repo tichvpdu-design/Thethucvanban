@@ -69,12 +69,13 @@ $word = $null
 $startup = $null
 $t0 = Get-Date
 # Hen gio: neu sau 240 giay Word chua xong (thuong do hop thoai an) thi tat Word do bo cai mo
-$watch = Start-Job -ArgumentList $t0 -ScriptBlock {
-    param($t0)
-    Start-Sleep -Seconds 240
-    Get-Process -Name WINWORD -ErrorAction SilentlyContinue | Where-Object { $_.StartTime -ge $t0.AddSeconds(-2) } | Stop-Process -Force
-    'HET_GIO'
-}
+$flag = Join-Path $env:TEMP ('TheThucVB_hetgio_' + $PID + '.txt')
+Remove-Item $flag -Force -ErrorAction SilentlyContinue
+$wcmd = "Start-Sleep -Seconds 240; `$t0 = [datetime]'" + $t0.ToString('o') + "'; " +
+        "`$w = @(Get-Process -Name WINWORD -ErrorAction SilentlyContinue | Where-Object { `$_.StartTime -ge `$t0.AddSeconds(-2) }); " +
+        "if (`$w.Count) { `$w | Stop-Process -Force; Set-Content -Path '" + $flag + "' -Value 1 }"
+$watch = $null
+try { $watch = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-WindowStyle', 'Hidden', '-EncodedCommand', [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($wcmd))) -WindowStyle Hidden -PassThru } catch { Log ('   Không tạo được hẹn giờ: ' + $_.Exception.Message) }
 $ok = $false
 try {
     Log '1/4. Mở Word, tạo file add-in và nạp mã lệnh (Word sẽ hiện lên, KHÔNG gõ gì vào Word)...' 'White'
@@ -107,7 +108,7 @@ try {
 }
 catch {
     $msg = $_.Exception.Message
-    $hetGio = ((Get-Job -Id $watch.Id).State -eq 'Completed')
+    $hetGio = (Test-Path $flag)
     if ($hetGio) {
         Log 'LỖI: Word không phản hồi sau 4 phút nên bộ cài đã tắt Word.' 'Red'
         Log 'Thường do Word đang chờ một hộp thoại (đăng nhập, kích hoạt bản quyền, quyền riêng tư, nhãn bảo mật, khôi phục tài liệu).' 'Yellow'
@@ -125,8 +126,9 @@ finally {
         try { [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($word) } catch {}
         $word = $null
     }
-    [GC]::Collect(); [GC]::WaitForPendingFinalizers()
-    try { Stop-Job -Job $watch -ErrorAction SilentlyContinue; Remove-Job -Job $watch -Force -ErrorAction SilentlyContinue } catch {}
+    if ($watch) { try { Stop-Process -Id $watch.Id -Force -ErrorAction SilentlyContinue } catch {} }
+    Remove-Item $flag -Force -ErrorAction SilentlyContinue
+    Log '   Đã tắt Word.'
     if ($null -eq $oldVBOM) { Remove-ItemProperty -Path $secKey -Name AccessVBOM -ErrorAction SilentlyContinue }
     else { Set-ItemProperty -Path $secKey -Name AccessVBOM -Value $oldVBOM -Type DWord }
     # Cho Word thoat han; con treo thi tat
