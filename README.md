@@ -7,10 +7,10 @@ Add-in Word (VBA, global template `.dotm`) tự định dạng văn bản theo t
 Mỗi cơ quan tự khai báo cơ quan, người ký, loại văn bản, thông số thể thức trong file `ThietDat.docx`.
 
 ## Phần mềm chạy độc lập (không cần add-in)
-Thư mục `app/`: phần mềm Python (giao diện tkinter, thư viện python-docx), làm việc trực tiếp trên file .docx, không cần macro.
+Thư mục `app/`: phần mềm Python (giao diện CustomTkinter, thư viện python-docx), làm việc trực tiếp trên file .docx, không cần macro.
 - Tải bản dựng sẵn: mục **Releases** > `app-latest` > `TheThucVB.exe` (bấm đúp để chạy, không cần cài).
-- Chức năng: soạn văn bản mới đúng thể thức; định dạng hàng loạt file có sẵn (file mới đuôi `_TT`); rà soát lỗi (file mới đuôi `_RaSoat`, sửa theo quy ước chữ sai đỏ gạch ngang, chữ sửa xanh, kèm nhận xét [TT]); thiết đặt cơ quan, người ký, loại văn bản, thông số.
-- Chạy từ mã nguồn: `pip install python-docx pillow` rồi `python app/main.py`.
+- Chức năng: soạn văn bản mới đúng thể thức; **Xử lý văn bản** (gộp định dạng và sửa lỗi, mỗi nhóm lỗi một ô tích; file mới đuôi `_TT`; sửa theo quy ước chữ sai đỏ gạch ngang, chữ sửa xanh, kèm nhận xét [TT]); thiết đặt cơ quan, người ký, loại văn bản, thông số.
+- Chạy từ mã nguồn: `pip install python-docx pillow customtkinter` rồi `python app/main.py`.
 - Bản .exe được GitHub Actions dựng trên Windows (`.github/workflows/build-app.yml`) mỗi khi `app/` thay đổi.
 
 ## Cấu trúc add-in Word

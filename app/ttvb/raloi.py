@@ -146,10 +146,10 @@ def rules(ctx):
     for a, b in CAP_PAIRS:
         R.append(("Viết hoa", re.compile(r"\b" + re.escape(a) + r"\b"), "viết “%s”." % b,
                   (lambda bb: (lambda m, t: bb))(b), False))
-    if ctx.py("KIEM_TRA_SO_0"):
+    if True:
         R.append(("Số lượng", re.compile(r"(?<![\d,.])\b([1-9]) (?=(" + "|".join(COUNT_NOUNS) + r")\b)", re.I),
                   "số dưới 10 viết thêm 0 (VD “06 hội nghị”).", lambda m, t: "0" + m.group(1) + " ", False))
-    if ctx.py("KIEM_TRA_VAN_PHONG"):
+    if True:
         R.append(("Văn phong", re.compile(r"\b(" + "|".join(map(re.escape, NOISE)) + r")\b", re.I),
                   "từ cảm tính; thay bằng sự việc, số liệu cụ thể.", None, False))
     R.append(("Lặp từ", re.compile(r"\b(\w+) \1\b"), "kiểm tra từ bị lặp.", None, False))
@@ -157,6 +157,24 @@ def rules(ctx):
 
 
 SAFE_FIX = {"Ngoặc kép", "Dấu nháy", "Dấu thanh", "Dấu cách", "Số, ký hiệu", "Viết hoa"}
+
+# Nhom loi (dung cho o tich tren giao dien)
+GROUP_OF = {"Ngoặc kép": "ngoac", "Dấu nháy": "ngoac", "Dấu thanh": "dauthanh", "Dấu cách": "daucach",
+            "Số, ký hiệu": "sokyhieu", "Viết hoa": "viethoa", "Viện dẫn": "viendan", "Số lượng": "so0",
+            "Văn phong": "vanphong", "Lặp từ": "laptu", "Kết thúc": "ketthuc", "Nơi nhận": "noinhan",
+            "Phông chữ": "phong"}
+FIX_GROUPS = [("ngoac", "Ngoặc kép, dấu nháy thẳng → cong “ ” ’"),
+              ("dauthanh", "Dấu thanh kiểu cũ (uỷ, hoà → ủy, hòa)"),
+              ("daucach", "Dấu cách thừa, cách trước dấu , ; )"),
+              ("sokyhieu", "Số, ký hiệu viết liền (Số 25 -BC → Số 25-BC)"),
+              ("viethoa", "Viết hoa thường gặp (Ban thường vụ → Ban Thường vụ)")]
+CHECK_GROUPS = [("viendan", "Viện dẫn văn bản thiếu chữ “số”"),
+                ("so0", "Số dưới 10 chưa thêm 0 (3 hội nghị → 03)"),
+                ("vanphong", "Từ ngữ cảm tính (hết sức, vô cùng...)"),
+                ("laptu", "Từ bị lặp (tốt tốt)"),
+                ("ketthuc", "Nội dung kết thúc bằng “./.”"),
+                ("noinhan", "Dấu câu các dòng nơi nhận"),
+                ("phong", "Phông chữ không đúng")]
 
 
 def _comment(doc, runs, text):
@@ -169,13 +187,21 @@ def _comment(doc, runs, text):
         return False
 
 
-def check(doc, ctx, mode="danh_dau"):
+def check(doc, ctx, mode="danh_dau", fix=None, kiem=None):
     """
     mode: 'danh_dau' = chi nhan xet + to vang;
           'sua_danh_dau' = sua nhom an toan theo quy uoc (chu sai do gach ngang + chu sua xanh) + nhan xet phan con lai;
           'sua_thang' = sua thang nhom an toan, nhan xet phan con lai.
+    fix: tap nhom duoc tu sua (None = theo mode); kiem: tap nhom duoc ghi nhan xet (None = tat ca).
     Tra ve (danh sach phat hien, so cho da sua).
     """
+    all_groups = set(GROUP_OF.values())
+    if fix is None:
+        fix = set() if mode == "danh_dau" else {g for c, g in GROUP_OF.items() if c in SAFE_FIX}
+    if kiem is None:
+        kiem = all_groups
+    fix, kiem = set(fix), set(kiem)
+    marking = mode != "sua_thang"
     keep, header, sig = body_paragraph_set(doc)
     body_ids = {id(e) for e in keep}
     findings, nfix = [], 0
@@ -187,13 +213,13 @@ def check(doc, ctx, mode="danh_dau"):
         if not text.strip():
             continue
         hits = []
-        for cat, rx, note, fix, body_only in rs:
+        for cat, rx, note, fixfn, body_only in rs:
             if body_only and not in_body:
                 continue
             for m in rx.finditer(text):
                 if m.end() <= m.start():
                     continue
-                rep = fix(m, text) if fix else None
+                rep = fixfn(m, text) if fixfn else None
                 hits.append((m.start(), m.end(), cat, note, rep))
         # bo trung lap, xu ly tu cuoi doan len dau
         hits.sort(key=lambda h: (h[0], -h[1]))
@@ -204,13 +230,17 @@ def check(doc, ctx, mode="danh_dau"):
                 last_end = h[1]
         for a, b, cat, note, rep in reversed(clean_hits):
             wrong = text[a:b]
+            g = GROUP_OF.get(cat, "")
+            do_fix = rep is not None and cat in SAFE_FIX and g in fix
+            if not do_fix and g not in kiem:
+                continue
             findings.append({"nhom": cat, "sai": wrong, "sua": rep, "ghi_chu": note,
-                             "doan": text.strip()[:120]})
+                             "doan": text.strip()[:120], "da_sua": False})
             runs = isolate(p, a, b)
             if runs is None:
                 continue
-            do_fix = rep is not None and cat in SAFE_FIX and mode != "danh_dau"
-            if do_fix and mode == "sua_thang":
+            findings[-1]["da_sua"] = do_fix
+            if do_fix and not marking:
                 runs[0].text = rep
                 for r in runs[1:]:
                     r._r.getparent().remove(r._r)
@@ -229,7 +259,7 @@ def check(doc, ctx, mode="danh_dau"):
                 nfix += 1
             else:
                 msg = "[TT] %s: %s" % (cat, note)
-                if rep is not None:
+                if rep is not None and rep.strip() and rep.strip() not in note:
                     msg += " Đề xuất: “%s”." % rep
                 _comment(doc, runs, msg)
 
@@ -237,14 +267,14 @@ def check(doc, ctx, mode="danh_dau"):
     from .engine import find_blocks
     items, header, sig = find_blocks(doc)
     ket = ctx.pv("KET_THUC")
-    if sig is not None:
+    if sig is not None and ("ketthuc" in kiem or "noinhan" in kiem):
         last = None
         for kind, obj in items:
             if kind == "t" and obj._tbl is sig._tbl:
                 break
             if kind == "p" and wx.clean(obj.text):
                 last = obj
-        if ket and last is not None and not wx.clean(last.text).endswith(ket):
+        if "ketthuc" in kiem and ket and last is not None and not wx.clean(last.text).endswith(ket):
             findings.append({"nhom": "Kết thúc", "sai": wx.clean(last.text)[-20:], "sua": None,
                              "ghi_chu": "nội dung kết thúc bằng “%s”." % ket, "doan": wx.clean(last.text)[:120]})
             if last.runs:
@@ -266,6 +296,8 @@ def check(doc, ctx, mode="danh_dau"):
                 errs.append("dòng cuối (Lưu) kết thúc bằng dấu “.”")
             if not t.startswith("-"):
                 errs.append("mỗi dòng bắt đầu bằng “- ”")
+            if "noinhan" not in kiem:
+                errs = []
             for e in errs:
                 findings.append({"nhom": "Nơi nhận", "sai": t, "sua": None, "ghi_chu": e + ".", "doan": t})
             if errs and p.runs:
@@ -274,6 +306,8 @@ def check(doc, ctx, mode="danh_dau"):
     # Phong chu
     fn = ctx.font
     bad = 0
+    if "phong" not in kiem:
+        return findings, nfix
     for p in all_paragraphs(doc):
         for r in p.runs:
             if r.text.strip() and r.font.name and r.font.name != fn:
