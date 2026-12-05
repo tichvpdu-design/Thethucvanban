@@ -186,6 +186,14 @@ End Function
 
 ' ================= Doc file thiet dat =================
 Public Function LoadSettings(Optional ByVal silent As Boolean = False) As Boolean
+    Static busy As Boolean
+    If busy Then Exit Function
+    busy = True
+    LoadSettings = LoadSettingsCore(silent)
+    busy = False
+End Function
+
+Private Function LoadSettingsCore(ByVal silent As Boolean) As Boolean
     Dim p As String, fso As Object, d As Document, x As Document, wasOpen As Boolean
     p = SettingsPath()
     Set fso = CreateObject("Scripting.FileSystemObject")
@@ -216,7 +224,7 @@ Public Function LoadSettings(Optional ByVal silent As Boolean = False) As Boolea
     If Not wasOpen Then d.Close SaveChanges:=wdDoNotSaveChanges
     gLoaded = True
     RestoreSel
-    LoadSettings = True
+    LoadSettingsCore = True
     Exit Function
 EH:
     If Not silent Then Msg "Lỗi khi đọc file thiết đặt: " & Err.Description, 16

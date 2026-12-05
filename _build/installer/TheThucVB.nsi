@@ -52,19 +52,18 @@ VIAddVersionKey /LANG=1066 "LegalCopyright" "Sử dụng nội bộ"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Vietnamese"
 
-; ---------- Cho Word dong ----------
-!macro WAIT_WORD_CLOSED UN
-Function ${UN}WaitWordClosed
+; ---------- Cho Word dong (chi tinh cua so Word dang hien) ----------
+Function un.WaitWordClosed
   loop:
     FindWindow $0 "OpusApp"
     ${If} $0 <> 0
-      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Word đang mở.$\r$\n$\r$\nHãy LƯU và ĐÓNG tất cả cửa sổ Word, rồi bấm Retry (Thử lại)." IDRETRY loop
-      Abort "Đã hủy vì Word đang mở."
+      System::Call 'user32::IsWindowVisible(p r0) i .r1'
+      ${If} $1 <> 0
+        MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Word đang mở.$\r$\n$\r$\nHãy LƯU và ĐÓNG tất cả cửa sổ Word, rồi bấm Retry (Thử lại)." IDRETRY loop
+        Abort "Đã hủy vì Word đang mở."
+      ${EndIf}
     ${EndIf}
 FunctionEnd
-!macroend
-!insertmacro WAIT_WORD_CLOSED ""
-!insertmacro WAIT_WORD_CLOSED "un."
 
 Function OpenGuide
   ${If} ${FileExists} "$APPDATA\${APPKEY}\HuongDan.docx"
@@ -76,7 +75,6 @@ FunctionEnd
 
 Section "Cài đặt" SecMain
   SectionIn RO
-  Call WaitWordClosed
   SetShellVarContext current
   ${DisableX64FSRedirection}
 
@@ -91,14 +89,16 @@ Section "Cài đặt" SecMain
   File "${SRC}\src\*.bas"
   SetOutPath "$INSTDIR"
 
-  DetailPrint "Tạo add-in trong Word và gắn thẻ THỂ THỨC VB (mất khoảng 10 - 30 giây)..."
+  retry:
+  DetailPrint "Tạo add-in trong Word và gắn thẻ THỂ THỨC VB (thường mất 10 - 60 giây, tối đa 2 phút)..."
   nsExec::Exec '${PS} -File "$INSTDIR\CaiDat.ps1" -Silent -LogFile "$INSTDIR\CaiDat.log"'
   Pop $0
+  DetailPrint "Kết quả: $0"
   ${If} $0 == "2"
-    MessageBox MB_ICONSTOP "Word vẫn đang chạy ngầm (xem Task Manager, tiến trình WINWORD.EXE).$\r$\nHãy tắt Word rồi chạy lại bộ cài."
-    Abort "Word đang chạy."
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Word đang mở.$\r$\n$\r$\nHãy LƯU và ĐÓNG tất cả cửa sổ Word, rồi bấm Retry (Thử lại)." IDRETRY retry
+    Abort "Đã hủy vì Word đang mở."
   ${ElseIf} $0 != "0"
-    MessageBox MB_YESNO|MB_ICONSTOP "Cài add-in vào Word không thành công (mã lỗi $0).$\r$\n$\r$\nNếu lỗi liên quan VBProject: máy bị khóa macro theo chính sách của cơ quan, cần cán bộ CNTT mở quyền.$\r$\n$\r$\nMở nhật ký cài đặt để xem chi tiết?" IDNO +2
+    MessageBox MB_YESNO|MB_ICONSTOP "Cài add-in vào Word không thành công (mã lỗi $0).$\r$\n$\r$\nMở nhật ký cài đặt để xem nguyên nhân và cách xử lý?" IDNO +2
       ExecShell "open" "notepad.exe" '"$INSTDIR\CaiDat.log"'
     Abort "Cài đặt không thành công."
   ${EndIf}

@@ -6,6 +6,16 @@ Public gRibbon As IRibbonUI
 
 Public Sub TT_OnLoad(ribbon As IRibbonUI)
     Set gRibbon = ribbon
+    ' Khong doc thiet dat trong callback cua Ribbon (Word co the bi treo).
+    ' Hen 2 giay sau khi Word khoi dong xong moi doc.
+    On Error Resume Next
+    Application.OnTime When:=Now + TimeSerial(0, 0, 2), Name:="TheThucVB.modTTRibbon.TT_DeferredLoad"
+End Sub
+
+Public Sub TT_DeferredLoad()
+    On Error Resume Next
+    If Not gLoaded Then LoadSettings True
+    RefreshRibbon
 End Sub
 
 Public Sub RefreshRibbon()
@@ -13,9 +23,9 @@ Public Sub RefreshRibbon()
     If Not gRibbon Is Nothing Then gRibbon.Invalidate
 End Sub
 
-Private Sub EnsureLoaded()
-    If Not gLoaded Then LoadSettings True
-End Sub
+Private Function NotReadyLabel() As String
+    NotReadyLabel = "(chưa nạp thiết đặt - bấm Nạp lại)"
+End Function
 
 Private Function HTLabel(ByVal i As Long) As String
     Select Case i
@@ -43,8 +53,11 @@ End Function
 
 Public Sub TT_GetCount(control As IRibbonControl, ByRef returnedVal)
     On Error Resume Next
-    EnsureLoaded
     returnedVal = 0
+    If Not gLoaded Then
+        If control.ID = "ddHT" Then returnedVal = 8 Else returnedVal = 1
+        Exit Sub
+    End If
     Select Case control.ID
         Case "ddCQ"
             If Not gCQ Is Nothing Then returnedVal = gCQ.Count
@@ -61,6 +74,10 @@ Public Sub TT_GetLabel(control As IRibbonControl, index As Integer, ByRef return
     On Error Resume Next
     Dim c As Collection, d As Object
     returnedVal = ""
+    If Not gLoaded And control.ID <> "ddHT" Then
+        returnedVal = NotReadyLabel()
+        Exit Sub
+    End If
     Select Case control.ID
         Case "ddCQ"
             Set d = gCQ(index + 1)
@@ -79,8 +96,11 @@ End Sub
 
 Public Sub TT_GetSel(control As IRibbonControl, ByRef returnedVal)
     On Error Resume Next
-    EnsureLoaded
     returnedVal = 0
+    If Not gLoaded Then
+        If control.ID = "ddHT" Then returnedVal = gSelHT
+        Exit Sub
+    End If
     Select Case control.ID
         Case "ddCQ"
             If gSelCQ > 0 Then returnedVal = gSelCQ - 1
@@ -96,6 +116,7 @@ End Sub
 Public Sub TT_DDChange(control As IRibbonControl, id As String, index As Integer)
     On Error Resume Next
     Dim c As Collection, oldLoai As String
+    If Not gLoaded And control.ID <> "ddHT" Then Exit Sub
     Select Case control.ID
         Case "ddCQ"
             oldLoai = DV(CurLoai(), "TEN")
