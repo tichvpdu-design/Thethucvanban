@@ -13,6 +13,12 @@ Mỗi cơ quan tự khai báo cơ quan, người ký, loại văn bản, thông 
 - `_build/build_thietdat.py`, `_build/build_huongdan.py` – tạo `ThietDat.docx`, `HuongDan.docx`.
 
 ## Cài đặt
-Giải nén, đóng Word, bấm đúp `package/CaiDat.cmd`. Xem `HuongDan.docx`.
+- Cách 1 (khuyên dùng): tải `dist/TheThucVB_Setup.exe`, đóng Word, bấm đúp và làm theo hướng dẫn. Không cần quyền quản trị; gỡ trong Settings > Apps hoặc Start menu > Thể thức văn bản > Gỡ cài đặt.
+- Cách 2: giải nén thư mục `package`, đóng Word, bấm đúp `package/CaiDat.cmd`.
+
+Xem `HuongDan.docx`.
+
+## Tạo lại bộ cài
+`makensis -DSRC=package -DOUT=dist/TheThucVB_Setup.exe _build/installer/TheThucVB.nsi` (NSIS 3).
 
 Phiên bản 1 – chưa kiểm thử đầy đủ trên Word.

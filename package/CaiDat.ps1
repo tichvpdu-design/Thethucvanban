@@ -1,14 +1,21 @@
 ﻿# Cai dat Add-in THE THUC VAN BAN cho Microsoft Word (Office 365 / 2016 tro len, Windows)
+param([switch]$Silent, [string]$LogFile = '')
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
+if ($LogFile) { try { Start-Transcript -Path $LogFile -Force | Out-Null } catch {} }
 
-function Pause-Exit($code) { Read-Host 'Nhấn Enter để đóng cửa sổ' | Out-Null; exit $code }
+function Pause-Exit($code) {
+    if ($LogFile) { try { Stop-Transcript | Out-Null } catch {} }
+    if (-not $Silent) { Read-Host 'Nhấn Enter để đóng cửa sổ' | Out-Null }
+    exit $code
+}
 
 Write-Host '=== CÀI ĐẶT ADD-IN THỂ THỨC VĂN BẢN ===' -ForegroundColor Cyan
 Get-ChildItem -Path $here -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
 
 if (Get-Process -Name WINWORD -ErrorAction SilentlyContinue) {
+    if ($Silent) { Write-Host 'Word đang chạy (xem Task Manager). Dừng cài đặt.'; Pause-Exit 2 }
     Write-Host 'Word đang mở. Hãy LƯU và ĐÓNG tất cả cửa sổ Word, rồi nhấn Enter...' -ForegroundColor Yellow
     Read-Host | Out-Null
     if (Get-Process -Name WINWORD -ErrorAction SilentlyContinue) {
@@ -87,6 +94,8 @@ try {
     if (-not (Test-Path $startup)) { New-Item -ItemType Directory -Path $startup -Force | Out-Null }
     $dest = Join-Path $startup 'TheThucVB.dotm'
     Copy-Item -Path $tmp -Destination $dest -Force
+    New-Item -Path 'HKCU:\Software\TheThucVB' -Force | Out-Null
+    Set-ItemProperty -Path 'HKCU:\Software\TheThucVB' -Name StartupPath -Value $startup
     Remove-Item -Path $tmp -Force -ErrorAction SilentlyContinue
     Write-Host ('   ' + $dest)
 
