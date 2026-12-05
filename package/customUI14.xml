@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui" onLoad="TT_OnLoad">
+  <ribbon>
+    <tabs>
+      <tab id="tabTheThucVB" label="THỂ THỨC VB">
+        <group id="grpCoQuan" label="Cơ quan, loại văn bản">
+          <dropDown id="ddCQ" label="Cơ quan" sizeString="WWWWWWWWWWWWWWWWWWWWWWWWWW"
+                    screentip="Cơ quan ban hành"
+                    supertip="Chọn cơ quan ban hành. Thể thức (Đảng theo HD 05-HD/VPTW hay Nhà nước theo NĐ 30/2020/NĐ-CP) tự chọn theo cột Khối của cơ quan trong file thiết đặt."
+                    getItemCount="TT_GetCount" getItemLabel="TT_GetLabel"
+                    getSelectedItemIndex="TT_GetSel" onAction="TT_DDChange"/>
+          <dropDown id="ddLoai" label="Loại VB" sizeString="WWWWWWWWWWWWWWWWWWWWWWWWWW"
+                    screentip="Loại văn bản"
+                    getItemCount="TT_GetCount" getItemLabel="TT_GetLabel"
+                    getSelectedItemIndex="TT_GetSel" onAction="TT_DDChange"/>
+        </group>
+        <group id="grpNguoiKy" label="Người ký">
+          <dropDown id="ddNK" label="Người ký" sizeString="WWWWWWWWWWWWWWWWWWWWWWWW"
+                    screentip="Người ký văn bản"
+                    getItemCount="TT_GetCount" getItemLabel="TT_GetLabel"
+                    getSelectedItemIndex="TT_GetSel" onAction="TT_DDChange"/>
+          <dropDown id="ddHT" label="Hình thức" sizeString="WWWWWWWWWWWWWWWWWWWWWWWW"
+                    screentip="Hình thức ký"
+                    supertip="Tự động: người đứng đầu ký trực tiếp hoặc thay mặt tập thể; cấp phó ký thay. Có thể chọn cụ thể T/M, K/T, T/L, TUQ., Q."
+                    getItemCount="TT_GetCount" getItemLabel="TT_GetLabel"
+                    getSelectedItemIndex="TT_GetSel" onAction="TT_DDChange"/>
+        </group>
+        <group id="grpSoan" label="Soạn thảo">
+          <button id="btnMoi" label="Tạo văn bản mới" size="large" imageMso="FileNew" onAction="TT_Click"
+                  screentip="Tạo văn bản mới đúng thể thức"
+                  supertip="Tạo văn bản mới gồm tiêu đề, số ký hiệu, tên loại, khung nội dung, nơi nhận và chữ ký theo cơ quan, loại văn bản và người ký đang chọn. Chỗ cần điền là dấu ... tô vàng."/>
+          <button id="btnTieuDe" label="Làm lại tiêu đề" imageMso="TableInsert" onAction="TT_Click"
+                  supertip="Dựng lại bảng tiêu đề đầu văn bản đang mở theo cơ quan đang chọn; giữ số và ngày tháng đã có."/>
+          <button id="btnChuKy" label="Làm lại chữ ký" imageMso="TableInsert" onAction="TT_Click"
+                  supertip="Dựng lại khối Nơi nhận - chữ ký theo người ký và hình thức ký đang chọn; giữ các dòng nơi nhận đã có."/>
+          <button id="btnPhuLuc" label="Chèn phụ lục" imageMso="TableInsert" onAction="TT_Click"
+                  supertip="Thêm trang phụ lục ở cuối văn bản: số phụ lục, tên phụ lục, dòng (Kèm theo ...)."/>
+        </group>
+        <group id="grpDinhDang" label="Định dạng">
+          <button id="btnDinhDang" label="Định dạng toàn văn bản" size="large" imageMso="FormatPainter" onAction="TT_Click"
+                  supertip="Đặt khổ giấy, lề, số trang, phông chữ, cỡ chữ, giãn dòng, lùi đầu dòng, căn đều cho phần nội dung và chú thích cuối trang theo thể thức của cơ quan đang chọn."/>
+        </group>
+        <group id="grpRaSoat" label="Rà soát">
+          <button id="btnRaLoi" label="Rà lỗi" size="large" imageMso="ReviewNewComment" onAction="TT_Click"
+                  supertip="Đánh dấu bằng nhận xét [TT] các lỗi quy ước: ngoặc kép, dấu thanh kiểu cũ, dấu cách, số ký hiệu, viết hoa, viện dẫn thiếu chữ số, số dưới 10, từ cảm tính, kết thúc ./., nơi nhận."/>
+          <button id="btnSuaNhanh" label="Sửa nhanh" imageMso="ReplaceDialog" onAction="TT_Click"
+                  supertip="Tự sửa nhóm lỗi an toàn: ngoặc kép, dấu thanh kiểu cũ, dấu cách thừa, số ký hiệu, viết hoa thường gặp."/>
+          <button id="btnXoaNX" label="Xóa nhận xét [TT]" imageMso="ReviewDeleteComment" onAction="TT_Click"/>
+        </group>
+        <group id="grpThietDat" label="Thiết đặt">
+          <button id="btnMoTD" label="Mở thiết đặt" size="large" imageMso="FileOpen" onAction="TT_Click"
+                  supertip="Mở file thiết đặt (ThietDat.docx) để sửa cơ quan, người ký, loại văn bản, thông số thể thức."/>
+          <button id="btnNapLai" label="Nạp lại" imageMso="Refresh" onAction="TT_Click"
+                  supertip="Đọc lại file thiết đặt sau khi sửa và lưu."/>
+          <button id="btnChonFile" label="Chọn file thiết đặt" imageMso="FileOpen" onAction="TT_Click"
+                  supertip="Dùng file thiết đặt khác, ví dụ file dùng chung của cơ quan trên ổ mạng."/>
+          <button id="btnHuongDan" label="Hướng dẫn" imageMso="Help" onAction="TT_Click"/>
+        </group>
+      </tab>
+    </tabs>
+  </ribbon>
+</customUI>
