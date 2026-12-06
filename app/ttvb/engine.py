@@ -181,21 +181,65 @@ def add_title(w, ctx, ty_lines):
         w.add(ke, CENTER, sz, False, False, 0, 6, gd)
 
 
+def kg_style(ctx):
+    """(dam, nghieng) cua chu Kinh gui va cua ten noi gui."""
+    return (ctx.py("KINH_GUI_DAM"), ctx.py("KINH_GUI_NGHIENG"),
+            ctx.py("NOI_GUI_DAM"), ctx.py("NOI_GUI_NGHIENG"))
+
+
+def write_kg(p, ctx, sz, label, rest):
+    """Ghi 'Kinh gui:' va ten noi gui voi kieu chu rieng."""
+    lb, li, rb, ri = kg_style(ctx)
+    if label:
+        wx.font_run(p.add_run(label), ctx.font, sz, lb, li, False)
+    if rest:
+        wx.write_runs(p, rest, ctx.font, sz, rb, ri)
+
+
 def add_kinh_gui(w, ctx, label, recipients):
     sz = ctx.pn("CO_KINH_GUI", 14)
     lbl = label + ":"
-    if ctx.py("KINH_GUI_NGHIENG"):
-        lbl = "__" + lbl + "__"
     rec = [r.strip().lstrip("-").strip().rstrip(";.,") for r in recipients if r.strip()] or ["..."]
     if len(rec) == 1:
-        w.add(lbl + " " + rec[0] + ".", CENTER, sz, False, False, 12, 6, "1")
+        p = w.add("", CENTER, sz, False, False, 12, 6, "1")
+        for r in list(p.runs):
+            r._r.getparent().remove(r._r)
+        write_kg(p, ctx, sz, lbl, " " + rec[0] + ".")
     else:
-        w.add(lbl, CENTER, sz, False, False, 12, 0, "1")
+        p = w.add("", CENTER, sz, False, False, 12, 0, "1")
+        for r in list(p.runs):
+            r._r.getparent().remove(r._r)
+        write_kg(p, ctx, sz, lbl, "")
         for i, r in enumerate(rec):
             tail = ";" if i < len(rec) - 1 else "."
-            p = w.add("- " + r + tail, LEFT, sz, False, False, 0, 0, "1")
+            p = w.add("", LEFT, sz, False, False, 0, 0, "1")
+            for x in list(p.runs):
+                x._r.getparent().remove(x._r)
+            write_kg(p, ctx, sz, "", "- " + r + tail)
             p.paragraph_format.left_indent = Cm(4)
         w.doc.paragraphs[-1].paragraph_format.space_after = Pt(6)
+
+
+def restyle_kg(p, ctx, is_label_line):
+    """Dinh dang lai doan Kinh gui trong van ban co san."""
+    sz = ctx.pn("CO_KINH_GUI", 14)
+    simple = all(ch.tag in (qn("w:pPr"), qn("w:r"), qn("w:proofErr"), qn("w:bookmarkStart"), qn("w:bookmarkEnd"))
+                 for ch in p._p)
+    simple = simple and not any(r._r.find(qn("w:footnoteReference")) is not None or r._r.find(qn("w:fldChar")) is not None
+                                for r in p.runs)
+    lb, li, rb, ri = kg_style(ctx)
+    if not simple:
+        for r in p.runs:
+            wx.font_run(r, ctx.font, sz, rb, ri)
+        return
+    t = p.text
+    for r in list(p._p.findall(qn("w:r"))):
+        p._p.remove(r)
+    if is_label_line and ":" in t:
+        k = t.index(":") + 1
+        write_kg(p, ctx, sz, t[:k], t[k:])
+    else:
+        write_kg(p, ctx, sz, "", t)
 
 
 def body_line_spec(ctx, s):
@@ -396,6 +440,7 @@ def format_body(doc, ctx):
     dam_lm = ctx.py("DAM_DE_MUC_LA_MA")
     ten_loai = {x.get("TEN", "").upper() for x in ctx.s["loai"]}
     st, seen_ten, kg_seen, n, after_sig = 0, False, False, 0, False
+    kg_list = False
 
     def runs_font(p, size=None, bold=None):
         for r in p.runs:
@@ -414,6 +459,15 @@ def format_body(doc, ctx):
             continue
         t = wx.clean(p.text)
         al = p.alignment
+        if n <= 3 and t.lower().startswith(("kính gửi", "kính trình")):
+            restyle_kg(p, ctx, True)
+            kg_seen = kg_list = not t.rstrip().endswith(".")
+            continue
+        if kg_list and t.startswith("-"):
+            restyle_kg(p, ctx, False)
+            kg_list = not t.rstrip().endswith(".")
+            continue
+        kg_list = False
         if st == 0:
             if not t:
                 runs_font(p)
@@ -424,10 +478,10 @@ def format_body(doc, ctx):
             elif t.startswith("---"):
                 runs_font(p)
             elif t.lower().startswith(("kính gửi", "kính trình")):
-                runs_font(p, ctx.pn("CO_KINH_GUI", 14))
+                restyle_kg(p, ctx, True)
                 kg_seen = True
             elif kg_seen and t.startswith("-"):
-                runs_font(p, ctx.pn("CO_KINH_GUI", 14))
+                restyle_kg(p, ctx, False)
             elif al == CENTER:
                 runs_font(p, sz_ty if seen_ten else None)
             else:

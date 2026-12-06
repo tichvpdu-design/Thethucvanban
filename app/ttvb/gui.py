@@ -15,7 +15,7 @@ from . import config as C
 from . import engine, raloi
 
 APP_TITLE = "Thể thức văn bản"
-VERSION = "2.0.0"
+VERSION = "2.0.1"
 
 RED = "#C00000"
 RED_H = "#A00000"
